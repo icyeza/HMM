@@ -1,0 +1,2 @@
+version,device name,recording epoch time,recording time,recording timezone,platform,appVersion,device id,sensors,sampleRateMs,standardisation
+3,iPhone 13 Pro,1783088119547,2026-07-03_14-15-19,Africa/Kigali,ios,1.47.1,5cd4115b-b797-4681-be17-1944bdba9cc2,Accelerometer|Gyroscope|Annotation|TotalAcceleration|GyroscopeUncalibrated|AccelerometerUncalibrated,10|10||10|10|10,false
