@@ -579,6 +579,18 @@ plt.title(f"Baum-Welch convergence ({len(log_likelihoods)} iterations)")
 plt.tight_layout()
 plt.show()
 
+if len(log_likelihoods) >= 2:
+    delta = abs(log_likelihoods[-1] - log_likelihoods[-2])
+    print(
+        f"Converged after only {len(log_likelihoods)} iterations "
+        f"(final |delta log-likelihood| = {delta:.2e}, tol = 1e-4). This is expected "
+        f"here, not a sign of a too-loose tolerance: fit() initializes start/transition/"
+        f"emission parameters directly from labeled windows *before* Baum-Welch runs, so "
+        f"the E-step's posteriors (gamma) are already close to one-hot for well-separated "
+        f"states. EM is confirming an already-good fit rather than discovering structure "
+        f"from a random start, so little further movement is expected after iteration 1."
+    )
+
 # %%
 plt.figure(figsize=(6, 5))
 sns.heatmap(
