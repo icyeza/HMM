@@ -10,22 +10,10 @@
 # smartphone accelerometer/gyroscope signals, using the Viterbi algorithm for
 # decoding and Baum-Welch (EM) for parameter refinement.
 #
-# **Notes up front, before any results are shown:**
-# - The sampling rate actually measured from the recorded timestamps is **~59.5 Hz**,
-#   not the ~100 Hz implied by the app's configured `sampleRateMs=10`. The rate is
-#   therefore *always* computed from the data itself, never trusted from metadata.
-# - This project was originally scoped as group work (rubric: 50 files/activity,
-#   >=90s/activity). It was later changed to individual work, and the assignment
-#   brief was updated accordingly to "approximately 20 samples across each activity
-#   combined" -- the rubric text simply wasn't updated to match. Data collection
-#   here (20 recordings per activity: 5 held out as a completely separate unseen
-#   test set, and 15 in the training pool -- 14 used to fit the HMM plus 1 further
-#   held out per activity for an internal sanity check) comfortably clears **both**
-#   the updated individual brief and the rubric's older 90s/activity figure -- see
-#   Section 2 for the exact measured durations.
-# - Every figure and table produced below is also saved to `reports/figures/` and
-#   `reports/tables/` respectively, so they can be dropped straight into the report
-#   PDF instead of being manually screenshotted from this notebook.
+# Sampling rate is never trusted from the app's metadata -- it's always measured
+# from timestamps, per recording (Section 2 shows why: not every recording ran at
+# the same rate). Every figure and table below is also saved to `reports/figures/`
+# and `reports/tables/` for direct use in the written report.
 
 # %%
 # Imports & global configuration
@@ -64,8 +52,7 @@ def save_fig(name: str) -> None:
 # %% [markdown]
 # ## 1. Data Loading and Sensor Fusion
 #
-# Each recording is a pair of files (`Accelerometer_N.csv`, `Gyroscope_N.csv`)
-# captured independently, so their timestamps don't line up exactly. Rather than
+# Each recording is a pair of files (`Accelerometer_N.csv`, `Gyroscope_N.csv`). Rather than
 # treating accelerometer and gyroscope as two separate observation sequences
 # (which would double-count every time window), we merge each pair on the
 # nearest timestamp into a single 6-axis-per-timestep frame. That gives one
@@ -166,6 +153,20 @@ print("\nTotal recorded duration per activity (seconds):")
 print(duration_summary.to_string())
 
 rate_df.to_csv(TABLES_DIR / "recording_manifest.csv", index=False)
+
+outliers = rate_df[(rate_df["fs_hz"] - fs_global).abs() > 0.1 * fs_global]
+if len(outliers):
+    print(f"\n{len(outliers)} recording(s) were genuinely captured at a different rate than the rest:")
+    print(outliers.to_string(index=False))
+    print(
+        "\nHow this is handled: the window size (in samples, Section 4) is fixed from the "
+        "*global* median rate so every window spans a comparable time span; each recording's "
+        "own frequency-domain features (Section 5), however, use that recording's *own* "
+        "measured rate for the FFT frequency axis, so dominant-frequency estimates stay "
+        "correct even for these faster recordings."
+    )
+else:
+    print("\nAll recordings were captured at a consistent rate; no per-recording rate handling was needed.")
 
 # %% [markdown]
 # ## 3. Raw Signal Visualization
@@ -833,10 +834,8 @@ if unseen_available:
         "\nKnown model limitations: (1) diagonal (not full) covariance is used "
         "given the feature-to-sample ratio; (2) all recordings come from a single "
         "person and a single device, so generalization to other users/phones is "
-        "untested; (3) sampling rate (~59.5 Hz measured) drifted from the app's "
-        "configured ~100 Hz, which is handled by always re-measuring rate from "
-        "timestamps rather than trusting metadata, but could still introduce "
-        "timing jitter within a recording."
+        "untested (see Section 2 for how the mixed sampling rates within that single "
+        "device's recordings were handled)."
     )
 else:
     print("Add data/Lorita_Test and re-run the notebook to generate the unseen-data reflection here.")
