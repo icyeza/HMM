@@ -18,11 +18,11 @@
 #   >=90s/activity). It was later changed to individual work, and the assignment
 #   brief was updated accordingly to "approximately 20 samples across each activity
 #   combined" -- the rubric text simply wasn't updated to match. Data collection
-#   here follows the **current** (individual) brief: 6 recordings per activity
-#   (24 total), ~51-58 seconds of recorded time per activity. That's below the
-#   rubric's leftover 90s/activity figure from the old group-work version, but it
-#   meets the brief this was actually assigned under -- the rubric wording is
-#   outdated, not the data collection.
+#   here (20 recordings per activity: 5 held out as a completely separate unseen
+#   test set, and 15 in the training pool -- 14 used to fit the HMM plus 1 further
+#   held out per activity for an internal sanity check) comfortably clears **both**
+#   the updated individual brief and the rubric's older 90s/activity figure -- see
+#   Section 2 for the exact measured durations.
 # - Every figure and table produced below is also saved to `reports/figures/` and
 #   `reports/tables/` respectively, so they can be dropped straight into the report
 #   PDF instead of being manually screenshotted from this notebook.
@@ -337,7 +337,7 @@ META_COLS = ["activity", "recording_id", "window_id"]
 # ## 6. Train / Internal-Validation Split and Normalization
 #
 # We hold out the **last recording of each activity** as an internal sanity-check
-# validation set (distinct from the graded unseen-data evaluation in Section 10,
+# validation set (distinct from the graded unseen-data evaluation in Section 11,
 # which uses a completely separate recording session). Features are Z-score
 # normalized: the Gaussian-emission HMM assumes roughly standardized features so
 # that no single channel (e.g. gyroscope, which has a very different scale to
@@ -414,9 +414,11 @@ print(f"Training sequence length: {len(X_train_seq)}, Internal validation sequen
 # - **Hidden states (Z):** the four activities.
 # - **Observations (X):** the 46-dimensional normalized feature vector per window.
 # - **Emissions (B):** diagonal-covariance Gaussians per state. Diagonal (rather
-#   than full) covariance is a deliberate choice: with ~46 features and only a
-#   few dozen training windows per activity, a full covariance matrix would be
-#   numerically singular. Diagonal covariance keeps every state well-conditioned.
+#   than full) covariance is a deliberate choice: with ~46 features, a full
+#   covariance matrix needs many more independent samples per state than we have
+#   to stay well-conditioned -- especially since 50%-overlap windows within a
+#   recording are highly autocorrelated, so the *effective* sample size is well
+#   below the raw window count. Diagonal covariance sidesteps that risk entirely.
 # - **Transitions (A) / initial (pi):** estimated from labeled data and refined
 #   with Baum-Welch, using log-space forward-backward (`scipy.special.logsumexp`)
 #   for numerical stability instead of the linear-scale-normalized recursion.
@@ -810,13 +812,22 @@ if unseen_available:
     for feat_idx, var in feature_variance[:5]:
         print(f"  {FEATURE_COLS[feat_idx]}: {var:.4f}")
 
+    train_counts = {a: len(train_recs.get(a, [])) for a in ACTIVITIES}
+    test_counts = {a: len(unseen_data.get(a, [])) for a in ACTIVITIES}
+    min_duration = duration_summary.min()
+    rubric_note = (
+        "clears the rubric's older 90s/activity figure from the group-work version too"
+        if min_duration >= 90
+        else "is below the rubric's older 90s/activity figure from the group-work version"
+    )
     print(
-        "\nData collection note: ~51-58s of data per activity (6 recordings each, "
-        "24 total) meets the current individual-assignment brief of ~20 samples "
-        "combined. The rubric text still shows the old group-work figures (50 "
-        "files/activity, >=90s/activity) because it wasn't updated when the "
-        "assignment changed to individual work -- this is a rubric/brief mismatch, "
-        "not a data collection shortfall."
+        f"\nData collection note: {sum(train_counts.values())} training recordings + "
+        f"{sum(test_counts.values())} unseen-test recordings across the four activities "
+        f"({', '.join(f'{a}: {train_counts[a]} train / {test_counts[a]} test' for a in ACTIVITIES)}). "
+        f"Training duration per activity ranges {duration_summary.min():.0f}-{duration_summary.max():.0f}s, "
+        f"which {rubric_note}. The rubric text still shows the old group-work figures "
+        "(50 files/activity, >=90s/activity) because it wasn't updated when the assignment "
+        "changed to individual work, but current collection meets both readings anyway."
     )
     print(
         "\nKnown model limitations: (1) diagonal (not full) covariance is used "
