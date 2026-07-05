@@ -1,0 +1,5 @@
+,Standing,Walking,Jumping,Still
+Standing,14,0,0,0
+Walking,0,0,0,0
+Jumping,0,0,0,0
+Still,0,0,0,15

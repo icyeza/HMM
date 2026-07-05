@@ -23,6 +23,9 @@
 #   rubric's leftover 90s/activity figure from the old group-work version, but it
 #   meets the brief this was actually assigned under -- the rubric wording is
 #   outdated, not the data collection.
+# - Every figure and table produced below is also saved to `reports/figures/` and
+#   `reports/tables/` respectively, so they can be dropped straight into the report
+#   PDF instead of being manually screenshotted from this notebook.
 
 # %%
 # Imports & global configuration
@@ -46,6 +49,17 @@ DATA_DIR = Path("data/Lorita")
 TEST_DIR = Path("data/Lorita_Test")
 ACTIVITIES = ["Standing", "Walking", "Jumping", "Still"]
 CHANNELS = ["acc_x", "acc_y", "acc_z", "gyro_x", "gyro_y", "gyro_z"]
+
+REPORTS_DIR = Path("reports")
+FIGURES_DIR = REPORTS_DIR / "figures"
+TABLES_DIR = REPORTS_DIR / "tables"
+FIGURES_DIR.mkdir(parents=True, exist_ok=True)
+TABLES_DIR.mkdir(parents=True, exist_ok=True)
+
+
+def save_fig(name: str) -> None:
+    """Save the current matplotlib figure for direct use in the report."""
+    plt.savefig(FIGURES_DIR / name, dpi=150, bbox_inches="tight")
 
 # %% [markdown]
 # ## 1. Data Loading and Sensor Fusion
@@ -151,6 +165,8 @@ duration_summary = rate_df.groupby("activity")["duration_s"].sum().reindex(ACTIV
 print("\nTotal recorded duration per activity (seconds):")
 print(duration_summary.to_string())
 
+rate_df.to_csv(TABLES_DIR / "recording_manifest.csv", index=False)
+
 # %% [markdown]
 # ## 3. Raw Signal Visualization
 #
@@ -173,6 +189,7 @@ def plot_raw_recording(rec: pd.DataFrame, activity: str) -> None:
     axes[1].set_xlabel("seconds")
     axes[1].legend(loc="upper right")
     plt.tight_layout()
+    save_fig(f"raw_{activity.lower()}_example.png")
     plt.show()
 
 
@@ -577,7 +594,12 @@ plt.xlabel("Iteration")
 plt.ylabel("Total log-likelihood")
 plt.title(f"Baum-Welch convergence ({len(log_likelihoods)} iterations)")
 plt.tight_layout()
+save_fig("baum_welch_convergence.png")
 plt.show()
+
+pd.DataFrame(
+    {"iteration": range(1, len(log_likelihoods) + 1), "log_likelihood": log_likelihoods}
+).to_csv(TABLES_DIR / "baum_welch_history.csv", index=False)
 
 if len(log_likelihoods) >= 2:
     delta = abs(log_likelihoods[-1] - log_likelihoods[-2])
@@ -602,7 +624,12 @@ plt.title("Transition Probability Matrix")
 plt.xlabel("To state")
 plt.ylabel("From state")
 plt.tight_layout()
+save_fig("transition_matrix_heatmap.png")
 plt.show()
+
+pd.DataFrame(hmm.trans_prob, index=hmm.state_names, columns=hmm.state_names).to_csv(
+    TABLES_DIR / "transition_matrix.csv"
+)
 
 print("Self-transition (persistence) probabilities:")
 for i, s in enumerate(hmm.state_names):
@@ -614,6 +641,7 @@ plt.bar(hmm.state_names, hmm.start_prob, color=sns.color_palette("Set2"))
 plt.ylabel("Probability")
 plt.title("Initial State Probabilities (pi)")
 plt.tight_layout()
+save_fig("initial_state_probabilities.png")
 plt.show()
 
 # %%
@@ -630,11 +658,19 @@ for ax, (feat_idx, _) in zip(axes.flat, top_features):
     ax.tick_params(axis="x", rotation=30)
 plt.suptitle("Emission Parameters: Top 9 Most Discriminative Features (mean +/- std)")
 plt.tight_layout()
+save_fig("emission_parameters.png")
 plt.show()
 
 print("Top 10 most discriminative features (variance of per-state means):")
 for feat_idx, var in feature_variance[:10]:
     print(f"  {FEATURE_COLS[feat_idx]}: {var:.4f}")
+
+pd.DataFrame(hmm.means, index=hmm.state_names, columns=FEATURE_COLS).to_csv(
+    TABLES_DIR / "emission_means.csv"
+)
+pd.DataFrame(np.sqrt(hmm.vars), index=hmm.state_names, columns=FEATURE_COLS).to_csv(
+    TABLES_DIR / "emission_stds.csv"
+)
 
 # %% [markdown]
 # ## 10. Internal Sanity-Check Evaluation
@@ -692,7 +728,10 @@ if unseen_available:
     plt.xlabel("Predicted")
     plt.ylabel("True")
     plt.tight_layout()
+    save_fig("confusion_matrix_heatmap.png")
     plt.show()
+
+    pd.DataFrame(cm, index=ACTIVITIES, columns=ACTIVITIES).to_csv(TABLES_DIR / "confusion_matrix.csv")
 
     def evaluate_per_class(y_true: np.ndarray, y_pred: np.ndarray, labels: list[str]):
         cm_ = confusion_matrix(y_true, y_pred, labels=labels)
@@ -719,7 +758,7 @@ if unseen_available:
 
     metrics_table = evaluate_per_class(y_unseen_seq, y_unseen_pred, ACTIVITIES)
     print(metrics_table.to_string(index=False))
-    metrics_table.to_csv("unseen_test_evaluation_metrics.csv", index=False)
+    metrics_table.to_csv(TABLES_DIR / "activity_metrics.csv", index=False)
 
     fig, ax = plt.subplots(figsize=(14, 4))
     state_to_num = {s: i for i, s in enumerate(ACTIVITIES)}
@@ -731,6 +770,7 @@ if unseen_available:
     ax.set_title(f"Viterbi-Decoded vs. True Activity Sequence (unseen data) -- accuracy={unseen_accuracy:.2%}")
     ax.legend()
     plt.tight_layout()
+    save_fig("decoded_test_sequences.png")
     plt.show()
 
 # %% [markdown]
