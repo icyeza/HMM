@@ -14,10 +14,14 @@
 # - The sampling rate actually measured from the recorded timestamps is **~59.5 Hz**,
 #   not the ~100 Hz implied by the app's configured `sampleRateMs=10`. The rate is
 #   therefore *always* computed from the data itself, never trusted from metadata.
-# - Total recorded duration per activity is **~53-63 seconds**, below the ideal
-#   90 seconds. This was a conscious trade-off to move forward with the modeling
-#   work rather than block on more data collection; it is called out again in the
-#   final discussion section, since it limits how much can be learned per class.
+# - This project was originally scoped as group work (rubric: 50 files/activity,
+#   >=90s/activity), then changed to individual work, with the assignment brief
+#   updated accordingly to "approximately 20 samples across each activity combined"
+#   -- the rubric text was not updated to match. Data collection here follows the
+#   current (individual) brief: **6 recordings per activity (24 total)**, ~51-58
+#   seconds of recorded time per activity, below the rubric's stale 90s figure.
+#   This is a known, deliberate gap against outdated rubric wording, not an
+#   oversight -- flagged again in the final discussion section.
 
 # %%
 # Imports & global configuration
@@ -754,14 +758,17 @@ if unseen_available:
         print(f"  {FEATURE_COLS[feat_idx]}: {var:.4f}")
 
     print(
-        "\nKnown limitations: (1) ~53-63s of data per activity is below the ideal "
-        "90s target, limiting how well the diagonal covariances are estimated; "
-        "(2) diagonal (not full) covariance is used given the feature-to-sample "
-        "ratio; (3) all recordings come from a single person and a single device, "
-        "so generalization to other users/phones is untested; (4) sampling rate "
-        "(~59.5 Hz measured) drifted from the app's configured ~100 Hz, which is "
-        "handled by always re-measuring rate from timestamps rather than trusting "
-        "metadata, but could still introduce timing jitter within a recording."
+        "\nKnown limitations: (1) ~51-58s of data per activity (6 recordings each, "
+        "24 total) meets the current individual-assignment brief of ~20 samples "
+        "combined, but is below the rubric's older 90s/activity figure carried "
+        "over from when this was group work -- limiting how well the diagonal "
+        "covariances are estimated; (2) diagonal (not full) covariance is used "
+        "given the feature-to-sample ratio; (3) all recordings come from a single "
+        "person and a single device, so generalization to other users/phones is "
+        "untested; (4) sampling rate (~59.5 Hz measured) drifted from the app's "
+        "configured ~100 Hz, which is handled by always re-measuring rate from "
+        "timestamps rather than trusting metadata, but could still introduce "
+        "timing jitter within a recording."
     )
 else:
     print("Add data/Lorita_Test and re-run the notebook to generate the unseen-data reflection here.")
