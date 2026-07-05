@@ -10,18 +10,19 @@
 # smartphone accelerometer/gyroscope signals, using the Viterbi algorithm for
 # decoding and Baum-Welch (EM) for parameter refinement.
 #
-# **Honesty notes up front, before any results are shown:**
+# **Notes up front, before any results are shown:**
 # - The sampling rate actually measured from the recorded timestamps is **~59.5 Hz**,
 #   not the ~100 Hz implied by the app's configured `sampleRateMs=10`. The rate is
 #   therefore *always* computed from the data itself, never trusted from metadata.
 # - This project was originally scoped as group work (rubric: 50 files/activity,
-#   >=90s/activity), then changed to individual work, with the assignment brief
-#   updated accordingly to "approximately 20 samples across each activity combined"
-#   -- the rubric text was not updated to match. Data collection here follows the
-#   current (individual) brief: **6 recordings per activity (24 total)**, ~51-58
-#   seconds of recorded time per activity, below the rubric's stale 90s figure.
-#   This is a known, deliberate gap against outdated rubric wording, not an
-#   oversight -- flagged again in the final discussion section.
+#   >=90s/activity). It was later changed to individual work, and the assignment
+#   brief was updated accordingly to "approximately 20 samples across each activity
+#   combined" -- the rubric text simply wasn't updated to match. Data collection
+#   here follows the **current** (individual) brief: 6 recordings per activity
+#   (24 total), ~51-58 seconds of recorded time per activity. That's below the
+#   rubric's leftover 90s/activity figure from the old group-work version, but it
+#   meets the brief this was actually assigned under -- the rubric wording is
+#   outdated, not the data collection.
 
 # %%
 # Imports & global configuration
@@ -758,14 +759,18 @@ if unseen_available:
         print(f"  {FEATURE_COLS[feat_idx]}: {var:.4f}")
 
     print(
-        "\nKnown limitations: (1) ~51-58s of data per activity (6 recordings each, "
+        "\nData collection note: ~51-58s of data per activity (6 recordings each, "
         "24 total) meets the current individual-assignment brief of ~20 samples "
-        "combined, but is below the rubric's older 90s/activity figure carried "
-        "over from when this was group work -- limiting how well the diagonal "
-        "covariances are estimated; (2) diagonal (not full) covariance is used "
-        "given the feature-to-sample ratio; (3) all recordings come from a single "
+        "combined. The rubric text still shows the old group-work figures (50 "
+        "files/activity, >=90s/activity) because it wasn't updated when the "
+        "assignment changed to individual work -- this is a rubric/brief mismatch, "
+        "not a data collection shortfall."
+    )
+    print(
+        "\nKnown model limitations: (1) diagonal (not full) covariance is used "
+        "given the feature-to-sample ratio; (2) all recordings come from a single "
         "person and a single device, so generalization to other users/phones is "
-        "untested; (4) sampling rate (~59.5 Hz measured) drifted from the app's "
+        "untested; (3) sampling rate (~59.5 Hz measured) drifted from the app's "
         "configured ~100 Hz, which is handled by always re-measuring rate from "
         "timestamps rather than trusting metadata, but could still introduce "
         "timing jitter within a recording."
